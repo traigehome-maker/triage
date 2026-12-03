@@ -48,12 +48,12 @@ export default function VisitInclusions() {
             </h2>
 
             <p className="text-slate-600 text-sm sm:text-base font-nunito leading-relaxed mb-6">
-              A licensed TriageHome Registered Nurse comes directly to you with clinical testing equipment, conducting all 13 health checks in the comfort and privacy at your Doorstep.
+              A licensed TriageHome Registered Nurse comes directly to you with clinical testing equipment, conducting all 14 health checks in the comfort and privacy at your Doorstep.
             </p>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-600 font-nunito mb-6 space-y-2">
               <p className="font-bold text-triage-navy font-raleway text-sm">Included with every visit:</p>
-              <p>&bull; 13 clinical screenings per participant</p>
+              <p>&bull; 14 clinical screenings per participant</p>
               <p>&bull; Immediate nurse debriefing &amp; lifestyle guidance</p>
               <p>&bull; 24-hour Digital Family Health Snapshot record</p>
               <p>&bull; Children under 5 included complimentary</p>
