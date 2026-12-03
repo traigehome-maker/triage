@@ -67,7 +67,11 @@ export function getProviderRoleLabel(provider: Provider): string {
 
 export function getProviderRegistrySummary(provider: Provider): string {
   if (isDoctor(provider)) return `MDCN Verified • ${provider.licenseNumber}`;
-  if (isNurse(provider)) return `NMCN Verified • ${provider.licenseNumber}`;
+  if (isNurse(provider)) {
+    return provider.licenseNumber
+      ? `NMCN Verified • ${provider.licenseNumber}`
+      : "NMCN Verified";
+  }
   return `Triage Certified • ${provider.employeeNumber}`;
 }
 
@@ -244,6 +248,19 @@ export const PROVIDERS: Provider[] = buildProviders([
     licenseNumber: "RN245782",
     bio: "I am a dedicated and compassionate Registered Nurse with a strong passion for healthcare, continuous learning, and making a positive difference in people’s lives. I am hardworking, responsible, adaptable, and committed to delivering quality patient-centred care. Beyond my professional life, I enjoy music, drawing, meeting new people, and exploring opportunities for personal and professional growth. I believe in integrity, teamwork, self-development, and striving for excellence in everything I do. My goal is to keep growing, making meaningful contributions, and achieving greater success in life.",
     languages: ["English", "Igbo"],
+    experience: "1 – 3 years",
+    state: "Lagos",
+  },
+  {
+    fullName: "Akinade Ayomide Solomon",
+    firstName: "Solomon",
+    imageSlug: "solomon",
+    title: "RN",
+    qualifications: "RN, RM, CGN",
+    employeeNumber: "CPN-26-016",
+    licenseNumber: "RN257922",
+    bio: "Akinade A. Solomon is a Registered Nurse (RN), Registered Midwife (RM) and Certified Geriatric Nurse (CGN), with interests in healthcare innovation, leadership and community health. He currently serves as a PM Representative at TriageHome, contributing to healthcare service coordination, operational management and stakeholder engagement. Beyond clinical practice, he is passionate about advancing nursing, promoting accessible healthcare and creating impactful solutions that improve health outcomes. He also holds leadership roles in nursing advocacy and youth development, reflecting his commitment to professional growth, innovation and service.",
+    languages: ["English", "Yoruba"],
     experience: "1 – 3 years",
     state: "Lagos",
   },

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { Provider } from "./providersData";
 
-const AVATAR_EXTENSIONS = [".jpg", ".png", ".webp", ".jpeg"];
+const AVATAR_EXTENSIONS = [".webp", ".jpg", ".png", ".jpeg"];
 
 const GRADIENT_PAIRS: [string, string][] = [
   ["#02385a", "#00b99d"],

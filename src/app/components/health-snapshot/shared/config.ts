@@ -87,6 +87,12 @@ export const CLINICAL_INCLUSIONS = [
     badge: "Clinical",
   },
   {
+    id: "vision-screening",
+    title: "Vision screening.",
+    desc: "Visual acuity and basic eye health screening to detect early changes in distance or near vision.",
+    badge: "Clinical",
+  },
+  {
     id: "urinalysis",
     title: "Basic urinalysis.",
     desc: "Multistick reagent urine screening checking for protein, glucose, ketones, blood, and hydration markers.",
