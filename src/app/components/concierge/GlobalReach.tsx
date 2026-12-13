@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { WHATSAPP } from "./shared/config";
 import { Icons } from "./shared/icons";
 import { FadeUp, FadeIn } from "./shared/motion";
+import { LAND_LAT_TOP, LAND_ROWS, LAND_STEP } from "./worldLand";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -13,6 +14,10 @@ interface GlobeCity {
   lat: number;
   lng: number;
   primary?: boolean;
+  /** Which side of the node the label sits on (default right), to keep close neighbours apart. */
+  labelSide?: "left" | "right";
+  /** Vertical label nudge in px. */
+  labelDy?: number;
   country: string;
   timezone: string;
   activeSpecialists: string;
@@ -25,6 +30,8 @@ const GLOBE_CITIES: GlobeCity[] = [
     lat: 6.5244,
     lng: 3.3792,
     primary: true,
+    labelSide: "left",
+    labelDy: 8,
     country: "Nigeria",
     timezone: "WAT (UTC+1)",
     activeSpecialists: "24/7 Dedicated Operational Desk",
@@ -34,6 +41,7 @@ const GLOBE_CITIES: GlobeCity[] = [
     name: "Abuja",
     lat: 9.0765,
     lng: 7.3986,
+    labelDy: -6,
     country: "Nigeria",
     timezone: "WAT (UTC+1)",
     activeSpecialists: "Executive Care Wing",
@@ -79,6 +87,7 @@ const GLOBE_CITIES: GlobeCity[] = [
     name: "Doha",
     lat: 25.2854,
     lng: 51.531,
+    labelSide: "left",
     country: "Qatar",
     timezone: "AST (UTC+3)",
     activeSpecialists: "Gulf Region Liaison",
@@ -113,201 +122,48 @@ const GLOBE_CITIES: GlobeCity[] = [
   },
 ];
 
-// High-precision geographic boundary polygons for true-to-life continent rendering
-const AFRICA_POLY: [number, number][] = [
-  [37.3, 9.8], [36.8, 10.8], [35.8, 10.6], [33.9, 10.1], [33.1, 11.6], [32.9, 13.2],
-  [31.2, 16.5], [32.0, 20.0], [32.8, 22.0], [32.0, 24.0], [31.3, 27.2], [31.5, 31.5],
-  [31.3, 32.5], [27.9, 34.3], [24.0, 35.6], [20.0, 37.2], [15.6, 39.5], [12.8, 42.9],
-  [11.8, 43.5], [11.5, 49.0], [11.8, 51.3], [8.0, 50.0], [5.0, 48.5], [2.0, 45.3],
-  [-0.5, 42.5], [-4.0, 39.6], [-6.8, 39.3], [-10.6, 40.6], [-15.0, 40.5], [-19.8, 35.0],
-  [-23.8, 35.4], [-25.9, 32.6], [-28.8, 32.1], [-30.0, 31.0], [-33.0, 27.9], [-34.0, 25.6],
-  [-34.8, 20.0], [-34.3, 18.5], [-33.9, 18.4], [-32.0, 18.3], [-28.6, 16.5], [-26.6, 15.1],
-  [-22.9, 14.5], [-17.3, 11.8], [-12.5, 13.4], [-8.8, 13.2], [-6.0, 12.3], [-0.6, 9.0],
-  [1.0, 9.4], [2.0, 9.8], [4.0, 9.2], [4.5, 7.0], [6.4, 3.4], [6.1, 1.2],
-  [5.0, -1.0], [4.7, -2.1], [4.3, -7.5], [6.3, -10.8], [8.5, -13.3], [9.5, -13.7],
-  [11.8, -16.0], [13.5, -16.7], [14.7, -17.5], [20.9, -17.0], [24.0, -15.8], [27.1, -13.2],
-  [28.0, -12.3], [30.4, -9.6], [31.6, -9.0], [33.6, -7.6], [34.0, -6.8], [35.8, -5.8],
-  [35.3, -2.0], [35.9, 0.1], [36.8, 3.0], [36.9, 7.8],
-];
-
-const MADAGASCAR_POLY: [number, number][] = [
-  [-12.0, 49.3], [-15.5, 50.5], [-19.0, 49.0], [-22.0, 48.0], [-25.6, 45.2],
-  [-23.5, 43.7], [-20.0, 44.0], [-16.0, 44.5], [-13.0, 48.5],
-];
-
-const EUROPE_POLY: [number, number][] = [
-  [36.0, -5.5], [36.8, -2.1], [38.3, -0.5], [41.4, 2.2], [43.3, 3.5], [43.7, 7.3],
-  [44.0, 10.0], [41.9, 12.5], [38.1, 15.6], [40.0, 18.5], [45.4, 12.3], [45.0, 14.5],
-  [41.0, 19.5], [38.0, 21.5], [36.5, 23.0], [40.5, 23.0], [40.0, 26.0], [41.0, 29.0],
-  [44.0, 29.0], [46.5, 31.0], [45.0, 35.5], [47.0, 39.0], [55.0, 38.0], [65.0, 40.0],
-  [71.0, 28.0], [64.0, 10.0], [58.0, 6.0], [55.5, 8.5], [53.5, 7.5], [52.5, 5.0],
-  [51.0, 2.5], [48.5, -4.5], [46.0, -1.2], [43.4, -1.5], [43.8, -8.0], [38.7, -9.5],
-  [37.0, -9.0], [36.0, -5.5],
-];
-
-const UK_POLY: [number, number][] = [
-  [50.0, -5.7], [50.8, -1.3], [51.3, 1.4], [52.8, 1.7], [54.0, -0.2], [56.0, -2.5],
-  [58.6, -3.1], [58.0, -5.3], [55.8, -5.0], [53.4, -3.0], [51.5, -4.5],
-];
-
-const IRELAND_POLY: [number, number][] = [
-  [51.4, -9.5], [52.0, -6.5], [54.0, -6.0], [55.4, -7.3], [54.0, -10.0], [52.0, -10.5],
-];
-
-const ARABIA_POLY: [number, number][] = [
-  [30.0, 32.5], [28.0, 34.5], [20.0, 40.0], [16.8, 42.5], [12.6, 43.5], [12.8, 45.0],
-  [14.5, 49.0], [17.0, 54.0], [22.5, 59.8], [23.6, 58.5], [26.2, 56.4], [25.3, 55.3],
-  [24.5, 54.4], [25.3, 51.5], [26.5, 50.1], [29.4, 48.0], [30.0, 48.0], [31.0, 36.0],
-  [31.5, 34.5], [33.5, 35.5], [36.0, 36.0], [31.0, 32.5],
-];
-
-const INDIA_POLY: [number, number][] = [
-  [24.0, 68.0], [21.0, 70.0], [19.0, 72.8], [15.0, 74.0], [10.0, 76.0], [8.1, 77.5],
-  [10.0, 79.8], [13.0, 80.3], [16.0, 81.5], [20.0, 86.5], [22.0, 89.0], [25.0, 92.0],
-  [28.0, 88.0], [35.0, 75.0], [30.0, 70.0], [25.0, 65.0],
-];
-
-const EAST_ASIA_POLY: [number, number][] = [
-  [22.0, 89.0], [20.0, 93.0], [10.0, 98.5], [1.3, 103.8], [6.0, 102.0], [10.0, 105.0],
-  [16.0, 108.0], [21.0, 108.0], [22.3, 114.2], [24.5, 118.5], [30.0, 122.0], [35.0, 119.5],
-  [39.0, 118.0], [40.0, 124.0], [38.0, 126.0], [35.0, 129.0], [42.0, 131.0], [55.0, 135.0],
-  [70.0, 140.0], [70.0, 70.0], [50.0, 85.0], [40.0, 80.0], [30.0, 90.0],
-];
-
-const NORTH_AMERICA_POLY: [number, number][] = [
-  [15.0, -92.0], [16.0, -95.0], [19.0, -104.0], [23.0, -110.0], [32.0, -117.0], [37.8, -122.5],
-  [48.0, -124.7], [55.0, -132.0], [60.0, -150.0], [65.0, -168.0], [71.0, -156.0], [70.0, -130.0],
-  [65.0, -85.0], [55.0, -78.0], [58.0, -62.0], [47.0, -53.0], [44.0, -64.0], [41.0, -71.5],
-  [35.0, -75.5], [30.0, -81.5], [25.0, -80.5], [30.0, -88.0], [29.5, -95.0], [26.0, -97.0],
-  [22.0, -97.8], [19.0, -96.0], [19.0, -91.0], [21.5, -87.0], [18.5, -88.0], [15.5, -88.5], [15.0, -92.0],
-];
-
-const SOUTH_AMERICA_POLY: [number, number][] = [
-  [11.0, -74.0], [10.5, -67.0], [8.0, -60.0], [5.0, -52.0], [0.0, -50.0], [-3.0, -40.0],
-  [-5.5, -35.2], [-8.0, -35.0], [-13.0, -38.5], [-23.0, -43.0], [-24.0, -46.5], [-30.0, -50.0],
-  [-35.0, -56.0], [-38.0, -57.5], [-45.0, -66.0], [-52.0, -68.0], [-55.0, -66.5], [-50.0, -75.0],
-  [-40.0, -73.5], [-33.0, -71.5], [-23.5, -70.5], [-18.5, -70.3], [-12.0, -77.0], [-5.0, -81.0],
-  [0.0, -80.0], [4.0, -77.5], [8.0, -77.0], [11.0, -74.0],
-];
-
-const AUSTRALIA_POLY: [number, number][] = [
-  [-11.0, 142.5], [-17.0, 146.0], [-23.5, 151.0], [-28.0, 153.5], [-34.0, 151.2], [-38.0, 145.0],
-  [-38.5, 140.5], [-35.0, 137.0], [-32.0, 132.0], [-34.0, 122.0], [-35.0, 117.8], [-32.0, 115.7],
-  [-26.0, 113.0], [-22.0, 114.0], [-20.0, 119.0], [-18.0, 122.0], [-15.0, 128.0], [-12.4, 130.8],
-  [-12.0, 136.5], [-15.0, 139.0], [-11.0, 142.5],
-];
-
-// Ray-casting point in polygon algorithm
-function pointInPolygon(lat: number, lng: number, poly: [number, number][]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const xi = poly[i][1];
-    const yi = poly[i][0];
-    const xj = poly[j][1];
-    const yj = poly[j][0];
-    const intersect = yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
-    if (intersect) inside = !inside;
-  }
-  return inside;
-}
-
 interface ContinentPoint {
   cosPhi: number;
   sinPhi: number;
   lngRad: number;
 }
 
-// Generates geographically precise point-matrix continent mesh with precomputed angles
+// Continent dot matrix from the Natural Earth land grid (see worldLand.ts)
 function generateContinentPoints(): ContinentPoint[] {
   const points: ContinentPoint[] = [];
-  const allPolygons = [
-    { poly: AFRICA_POLY, step: 1.4 }, // Dense step for distinct African contours
-    { poly: MADAGASCAR_POLY, step: 1.3 },
-    { poly: EUROPE_POLY, step: 1.6 },
-    { poly: UK_POLY, step: 1.4 },
-    { poly: IRELAND_POLY, step: 1.4 },
-    { poly: ARABIA_POLY, step: 1.6 },
-    { poly: INDIA_POLY, step: 1.6 },
-    { poly: EAST_ASIA_POLY, step: 2.0 },
-    { poly: NORTH_AMERICA_POLY, step: 2.0 },
-    { poly: SOUTH_AMERICA_POLY, step: 1.8 },
-    { poly: AUSTRALIA_POLY, step: 1.8 },
-  ];
-
-  allPolygons.forEach(({ poly, step }) => {
-    let minLat = 90;
-    let maxLat = -90;
-    let minLng = 180;
-    let maxLng = -180;
-
-    poly.forEach(([lat, lng]) => {
-      if (lat < minLat) minLat = lat;
-      if (lat > maxLat) maxLat = lat;
-      if (lng < minLng) minLng = lng;
-      if (lng > maxLng) maxLng = lng;
-    });
-
-    for (let lat = minLat; lat <= maxLat; lat += step) {
-      for (let lng = minLng; lng <= maxLng; lng += step) {
-        if (pointInPolygon(lat, lng, poly)) {
-          const phi = (lat * Math.PI) / 180;
-          points.push({
-            cosPhi: Math.cos(phi),
-            sinPhi: Math.sin(phi),
-            lngRad: (lng * Math.PI) / 180,
-          });
-        }
+  LAND_ROWS.forEach((row, r) => {
+    const phi = ((LAND_LAT_TOP - (r + 0.5) * LAND_STEP) * Math.PI) / 180;
+    const cosPhi = Math.cos(phi);
+    const sinPhi = Math.sin(phi);
+    for (let h = 0; h < row.length; h++) {
+      const nibble = parseInt(row[h], 16);
+      if (!nibble) continue;
+      for (let bit = 0; bit < 4; bit++) {
+        if (!(nibble & (8 >> bit))) continue;
+        const lng = -180 + (h * 4 + bit + 0.5) * LAND_STEP;
+        points.push({ cosPhi, sinPhi, lngRad: (lng * Math.PI) / 180 });
       }
     }
   });
-
   return points;
 }
 
-interface GlobalNetworkRoute {
-  startLat: number;
-  startLng: number;
-  endLat: number;
-  endLng: number;
-  arcAlt?: number;
-  color?: string;
-  glowColor?: string;
-}
+/** Globe radius as a share of the canvas; leaves room for the atmosphere halo (1.22R). */
+const GLOBE_RADIUS_FACTOR = 0.4;
+/** Seconds the intro reveal takes once the globe scrolls into view. */
+const INTRO_DURATION = 1.8;
+/** Light direction in screen space (x right, y down, z toward the viewer): upper left, in front. */
+const LIGHT = (() => {
+  const v = [-0.55, -0.5, 0.67];
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return [v[0] / len, v[1] / len, v[2] / len] as const;
+})();
+/** Continent dots are batched into this many brightness levels (one fill per level). */
+const SHADE_LEVELS = 6;
+const PRIMARY_CITY = GLOBE_CITIES.find((c) => c.primary);
 
-const GLOBAL_NETWORK_ROUTES: GlobalNetworkRoute[] = [
-  // Transatlantic & Intercontinental Diaspora Corridors
-  { startLat: 51.5074, startLng: -0.1278, endLat: 6.5244, endLng: 3.3792, arcAlt: 0.24, color: "#00e5ff", glowColor: "rgba(0, 229, 255, 0.4)" }, // London <-> Lagos
-  { startLat: 29.7604, startLng: -95.3698, endLat: 6.5244, endLng: 3.3792, arcAlt: 0.35, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Houston <-> Lagos
-  { startLat: 33.749, startLng: -84.388, endLat: 6.5244, endLng: 3.3792, arcAlt: 0.32, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Atlanta <-> Lagos
-  { startLat: 43.6532, startLng: -79.3832, endLat: 51.5074, endLng: -0.1278, arcAlt: 0.25, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Toronto <-> London
-  { startLat: 51.5074, startLng: -0.1278, endLat: 25.2048, endLng: 55.2708, arcAlt: 0.28, color: "#c9e265", glowColor: "rgba(201, 226, 101, 0.4)" }, // London <-> Dubai
-  { startLat: 25.2048, startLng: 55.2708, endLat: 28.6139, endLng: 77.209, arcAlt: 0.2, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Dubai <-> New Delhi
-  { startLat: 25.2048, startLng: 55.2708, endLat: 25.2854, endLng: 51.531, arcAlt: 0.12, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Dubai <-> Doha
-  { startLat: 6.5244, startLng: 3.3792, endLat: 9.0765, endLng: 7.3986, arcAlt: 0.12, color: "#c9e265", glowColor: "rgba(201, 226, 101, 0.4)" }, // Lagos <-> Abuja
-  { startLat: 6.5244, startLng: 3.3792, endLat: -26.2041, endLng: 28.0473, arcAlt: 0.26, color: "#06b6d4", glowColor: "rgba(6, 182, 212, 0.4)" }, // Lagos <-> Johannesburg
-
-  // Worldwide Multi-Point Connections (Aceternity Globe Inspo)
-  { startLat: 51.5072, startLng: -0.1276, endLat: 48.8566, endLng: 2.3522, arcAlt: 0.12, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // London <-> Paris
-  { startLat: 48.8566, startLng: 2.3522, endLat: 52.52, endLng: 13.405, arcAlt: 0.14, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Paris <-> Berlin
-  { startLat: 21.3099, startLng: -157.8581, endLat: 40.7128, endLng: -74.006, arcAlt: 0.35, color: "#6366f1", glowColor: "rgba(99, 102, 241, 0.4)" }, // Honolulu <-> New York
-  { startLat: 40.7128, startLng: -74.006, endLat: 51.5074, endLng: -0.1278, arcAlt: 0.28, color: "#00e5ff", glowColor: "rgba(0, 229, 255, 0.4)" }, // New York <-> London
-  { startLat: 34.0522, startLng: -118.2437, endLat: 40.7128, endLng: -74.006, arcAlt: 0.22, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Los Angeles <-> New York
-  { startLat: -19.885592, startLng: -43.951191, endLat: -1.303396, endLng: 36.852443, arcAlt: 0.42, color: "#c9e265", glowColor: "rgba(201, 226, 101, 0.4)" }, // Brazil <-> Kenya
-  { startLat: -1.303396, startLng: 36.852443, endLat: 25.2048, endLng: 55.2708, arcAlt: 0.26, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Nairobi <-> Dubai
-  { startLat: 1.3521, startLng: 103.8198, endLat: 35.6762, endLng: 139.6503, arcAlt: 0.25, color: "#06b6d4", glowColor: "rgba(6, 182, 212, 0.4)" }, // Singapore <-> Tokyo
-  { startLat: 28.6139, startLng: 77.209, endLat: 1.3521, endLng: 103.8198, arcAlt: 0.24, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // New Delhi <-> Singapore
-  { startLat: 35.6762, startLng: 139.6503, endLat: 22.3193, endLng: 114.1694, arcAlt: 0.18, color: "#c9e265", glowColor: "rgba(201, 226, 101, 0.4)" }, // Tokyo <-> Hong Kong
-  { startLat: 22.3193, startLng: 114.1694, endLat: -33.8688, endLng: 151.2093, arcAlt: 0.32, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Hong Kong <-> Sydney
-  { startLat: -33.8688, startLng: 151.2093, endLat: 1.3521, endLng: 103.8198, arcAlt: 0.28, color: "#6366f1", glowColor: "rgba(99, 102, 241, 0.4)" }, // Sydney <-> Singapore
-  { startLat: 34.0522, startLng: -118.2437, endLat: 35.6762, endLng: 139.6503, arcAlt: 0.38, color: "#00e5ff", glowColor: "rgba(0, 229, 255, 0.4)" }, // Los Angeles <-> Tokyo
-  { startLat: -34.6037, startLng: -58.3816, endLat: -22.9068, endLng: -43.1729, arcAlt: 0.16, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Buenos Aires <-> Rio de Janeiro
-  { startLat: -22.9068, startLng: -43.1729, endLat: 6.5244, endLng: 3.3792, arcAlt: 0.36, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Rio de Janeiro <-> Lagos
-  { startLat: -8.833221, startLng: 13.264837, endLat: -33.936138, endLng: 18.436529, arcAlt: 0.22, color: "#c9e265", glowColor: "rgba(201, 226, 101, 0.4)" }, // Luanda <-> Cape Town
-  { startLat: 49.2827, startLng: -123.1207, endLat: 52.3676, endLng: 4.9041, arcAlt: 0.32, color: "#06b6d4", glowColor: "rgba(6, 182, 212, 0.4)" }, // Vancouver <-> Amsterdam
-  { startLat: 52.3676, startLng: 4.9041, endLat: 25.2048, endLng: 55.2708, arcAlt: 0.26, color: "#38bdf8", glowColor: "rgba(56, 189, 248, 0.4)" }, // Amsterdam <-> Dubai
-  { startLat: 37.5665, startLng: 126.978, endLat: 35.6762, endLng: 139.6503, arcAlt: 0.14, color: "#00b99d", glowColor: "rgba(0, 185, 157, 0.4)" }, // Seoul <-> Tokyo
-  { startLat: 31.2304, startLng: 121.4737, endLat: 34.0522, endLng: -118.2437, arcAlt: 0.38, color: "#6366f1", glowColor: "rgba(99, 102, 241, 0.4)" }, // Shanghai <-> Los Angeles
-];
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export default function GlobalReach() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -339,60 +195,20 @@ export default function GlobalReach() {
   const isDraggingRef = useRef(false);
   const isHoveredRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
+  /** Radius drawn last frame, so hover hit-testing matches the intro scale. */
+  const globeRadiusRef = useRef(0);
   const AUTO_ROTATE_SPEED = 0.0072;
-  const velocityRef = useRef({ x: AUTO_ROTATE_SPEED, y: 0 });
 
   const continentPoints = useMemo(() => generateContinentPoints(), []);
 
-  // Precompute static Great-Circle 3D geographic tracks connecting all over the globe
-  const precomputedArcs = useMemo(() => {
-    const numSteps = 36;
-
-    return GLOBAL_NETWORK_ROUTES.map((route) => {
-      const lat1 = (route.startLat * Math.PI) / 180;
-      const lng1 = (route.startLng * Math.PI) / 180;
-      const lat2 = (route.endLat * Math.PI) / 180;
-      const lng2 = (route.endLng * Math.PI) / 180;
-
-      const dLng = lng2 - lng1;
-      const angularDist = Math.acos(
-        Math.max(-1, Math.min(1, Math.sin(lat1) * Math.sin(lat2) + Math.cos(lat1) * Math.cos(lat2) * Math.cos(dLng)))
-      );
-      const maxElevation = route.arcAlt ?? (0.18 + Math.min(0.22, angularDist * 0.12));
-      const steps: { lat: number; lng: number; elevation: number }[] = [];
-
-      for (let s = 0; s <= numSteps; s++) {
-        const t = s / numSteps;
-        const sinDist = Math.sin(angularDist) || 0.0001;
-        const A = Math.sin((1 - t) * angularDist) / sinDist;
-        const B = Math.sin(t * angularDist) / sinDist;
-
-        const xSph = A * Math.cos(lat1) * Math.cos(lng1) + B * Math.cos(lat2) * Math.cos(lng2);
-        const ySph = A * Math.cos(lat1) * Math.sin(lng1) + B * Math.cos(lat2) * Math.sin(lng2);
-        const zSph = A * Math.sin(lat1) + B * Math.sin(lat2);
-
-        const curLat = (Math.atan2(zSph, Math.sqrt(xSph * xSph + ySph * ySph)) * 180) / Math.PI;
-        const curLng = (Math.atan2(ySph, xSph) * 180) / Math.PI;
-        const elevation = 1 + maxElevation * Math.sin(Math.PI * t);
-
-        steps.push({ lat: curLat, lng: curLng, elevation });
-      }
-
-      return {
-        steps,
-        numSteps,
-        color: route.color ?? "#00b99d",
-        glowColor: route.glowColor ?? "rgba(0, 185, 157, 0.4)",
-      };
-    });
-  }, []);
-
-  // Smoothly center the globe on a selected city
+  // Smoothly bring a selected city to the front of the globe
   const focusOnCity = useCallback((cityName: string) => {
     const city = GLOBE_CITIES.find((c) => c.name === cityName);
     if (!city) return;
-    targetRotXRef.current = -((city.lng * Math.PI) / 180) - Math.PI / 2;
-    targetRotYRef.current = ((city.lat * Math.PI) / 180) * 0.65;
+    const target = -(city.lng * Math.PI) / 180;
+    // Equivalent angle closest to the current rotation, so it never spins the long way round
+    targetRotXRef.current = target + Math.PI * 2 * Math.round((rotXRef.current - target) / (Math.PI * 2));
+    targetRotYRef.current = Math.max(-0.85, Math.min(0.85, -(city.lat * Math.PI) / 180));
   }, []);
 
   useEffect(() => {
@@ -403,13 +219,15 @@ export default function GlobalReach() {
 
     let animationFrameId: number;
     let time = 0;
+    /** `time` when the intro started; null until the globe is properly in view. */
+    let introStart: number | null = null;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const rect = canvas.getBoundingClientRect();
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
@@ -424,11 +242,21 @@ export default function GlobalReach() {
       const height = rect.height;
       const centerX = width / 2;
       const centerY = height / 2;
-      const globeRadius = Math.min(width, height) * 0.42;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Smooth rotation / inertia handling
+      // --- Intro: nothing until in view, then the globe grows in, whirls, and reveals its land ---
+      if (!reduceRef.current && introStart === null) {
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+      const intro = reduceRef.current ? 1 : clamp01((time - (introStart ?? 0)) / INTRO_DURATION);
+      const introEase = easeOutCubic(intro);
+      const cityReveal = easeOutCubic(clamp01((intro - 0.6) / 0.4));
+      const globeRadius = Math.min(width, height) * GLOBE_RADIUS_FACTOR * (0.86 + 0.14 * introEase);
+      globeRadiusRef.current = globeRadius;
+
+      // Rotation: city focus > drag > auto-rotate (fast whirl decelerating to cruise during the intro)
       if (targetRotXRef.current !== null && targetRotYRef.current !== null) {
         rotXRef.current += (targetRotXRef.current - rotXRef.current) * 0.08;
         rotYRef.current += (targetRotYRef.current - rotYRef.current) * 0.08;
@@ -440,10 +268,8 @@ export default function GlobalReach() {
           targetRotXRef.current = null;
           targetRotYRef.current = null;
         }
-      } else if (!isDraggingRef.current) {
-        if (!modalCityRef.current && !reduceRef.current) {
-          rotXRef.current += AUTO_ROTATE_SPEED;
-        }
+      } else if (!isDraggingRef.current && !modalCityRef.current && !reduceRef.current) {
+        rotXRef.current += AUTO_ROTATE_SPEED * (1 + 5 * (1 - introEase));
       }
 
       const rotX = rotXRef.current;
@@ -451,7 +277,35 @@ export default function GlobalReach() {
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
 
-      // 1. Base 3D Sphere gradient fill (Triage Luxury Navy)
+      const project3D = (
+        lat: number,
+        lng: number,
+        rFactor = 1
+      ): { x: number; y: number; z: number; visible: boolean } => {
+        const phi = (lat * Math.PI) / 180;
+        const theta = (lng * Math.PI) / 180 + rotX;
+        const r = globeRadius * rFactor;
+        const x0 = r * Math.cos(phi) * Math.sin(theta);
+        const y0 = -r * Math.sin(phi);
+        const z0 = r * Math.cos(phi) * Math.cos(theta);
+        const y = y0 * cosY - z0 * sinY;
+        const z = y0 * sinY + z0 * cosY;
+        return { x: centerX + x0, y: centerY + y, z: z / globeRadius, visible: z > -0.05 };
+      };
+
+      // 1. Atmosphere: a soft teal halo just outside the limb, gently breathing
+      const breathe = 0.85 + 0.15 * Math.sin(time * 0.9);
+      const atmosphere = ctx.createRadialGradient(centerX, centerY, globeRadius * 0.92, centerX, centerY, globeRadius * 1.22);
+      atmosphere.addColorStop(0, `rgba(0, 185, 157, ${0.42 * breathe * introEase})`);
+      atmosphere.addColorStop(0.35, `rgba(0, 229, 255, ${0.16 * breathe * introEase})`);
+      atmosphere.addColorStop(1, "rgba(0, 229, 255, 0)");
+      ctx.fillStyle = atmosphere;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, globeRadius * 1.22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Ocean sphere (Triage Luxury Navy), fading in with the intro
+      ctx.globalAlpha = 0.15 + 0.85 * introEase;
       const sphereGrad = ctx.createRadialGradient(
         centerX - globeRadius * 0.35,
         centerY - globeRadius * 0.35,
@@ -470,85 +324,57 @@ export default function GlobalReach() {
       ctx.fillStyle = sphereGrad;
       ctx.fill();
 
-      // 3. Latitude & Longitude 3D Graticule Grid
+      // Night side: darken the hemisphere facing away from the light
+      const shade = ctx.createLinearGradient(
+        centerX + LIGHT[0] * globeRadius,
+        centerY + LIGHT[1] * globeRadius,
+        centerX - LIGHT[0] * globeRadius,
+        centerY - LIGHT[1] * globeRadius
+      );
+      shade.addColorStop(0, "rgba(0, 8, 20, 0)");
+      shade.addColorStop(0.5, "rgba(0, 8, 20, 0.15)");
+      shade.addColorStop(1, "rgba(0, 6, 16, 0.6)");
+      ctx.fillStyle = shade;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
       ctx.save();
       ctx.beginPath();
       ctx.arc(centerX, centerY, globeRadius, 0, Math.PI * 2);
       ctx.clip();
 
-      const project3D = (
-        lat: number,
-        lng: number,
-        rFactor = 1
-      ): { x: number; y: number; z: number; visible: boolean } => {
-        const phi = (lat * Math.PI) / 180;
-        const theta = (lng * Math.PI) / 180 + rotX;
-        const r = globeRadius * rFactor;
-
-        // Base 3D spherical coords
-        const x0 = r * Math.cos(phi) * Math.sin(theta);
-        const y0 = -r * Math.sin(phi);
-        const z0 = r * Math.cos(phi) * Math.cos(theta);
-
-        // Pitch tilt around X axis (uses hoisted cosY and sinY)
-        const x = x0;
-        const y = y0 * cosY - z0 * sinY;
-        const z = y0 * sinY + z0 * cosY;
-
-        return {
-          x: centerX + x,
-          y: centerY + y,
-          z: z / globeRadius,
-          visible: z > -0.05,
-        };
-      };
-
-      // Draw 3D latitude parallels
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+      // 3. Latitude & longitude graticule
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.05 * introEase})`;
       ctx.lineWidth = 1;
+      const strokeLine = (pts: { x: number; y: number; visible: boolean }[]) => {
+        ctx.beginPath();
+        let first = true;
+        for (const pt of pts) {
+          if (!pt.visible) {
+            first = true;
+            continue;
+          }
+          if (first) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+          first = false;
+        }
+        ctx.stroke();
+      };
       for (let lat = -60; lat <= 60; lat += 30) {
-        ctx.beginPath();
-        let first = true;
-        for (let lng = -180; lng <= 180; lng += 8) {
-          const pt = project3D(lat, lng);
-          if (pt.visible) {
-            if (first) {
-              ctx.moveTo(pt.x, pt.y);
-              first = false;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            first = true;
-          }
-        }
-        ctx.stroke();
+        const pts = [];
+        for (let lng = -180; lng <= 180; lng += 8) pts.push(project3D(lat, lng));
+        strokeLine(pts);
       }
-
-      // Draw 3D longitude meridians
       for (let lng = -180; lng < 180; lng += 45) {
-        ctx.beginPath();
-        let first = true;
-        for (let lat = -80; lat <= 80; lat += 6) {
-          const pt = project3D(lat, lng);
-          if (pt.visible) {
-            if (first) {
-              ctx.moveTo(pt.x, pt.y);
-              first = false;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            first = true;
-          }
-        }
-        ctx.stroke();
+        const pts = [];
+        for (let lat = -80; lat <= 80; lat += 6) pts.push(project3D(lat, lng));
+        strokeLine(pts);
       }
 
-      // 4. Render 3D High-Definition Continent Point Mesh (Single-pass fast projection)
-      const highlightPoints: { x: number; y: number; size: number }[] = [];
-      ctx.beginPath();
-      ctx.fillStyle = "rgba(0, 185, 157, 0.85)";
+      // 4. Continent dots: lit by LIGHT (day/night), revealed from the limb inwards during the intro.
+      // Dots are bucketed by brightness so each level is a single fill.
+      const shadePaths = Array.from({ length: SHADE_LEVELS }, () => new Path2D());
+      const highlightPath = new Path2D();
       for (let i = 0; i < continentPoints.length; i++) {
         const cp = continentPoints[i];
         const theta = cp.lngRad + rotX;
@@ -558,123 +384,134 @@ export default function GlobalReach() {
         const x0 = globeRadius * cp.cosPhi * sinTheta;
         const y0 = -globeRadius * cp.sinPhi;
         const z0 = globeRadius * cp.cosPhi * cosTheta;
-
         const y = y0 * cosY - z0 * sinY;
-        const z = y0 * sinY + z0 * cosY;
-        const zNorm = z / globeRadius;
+        const zNorm = (y0 * sinY + z0 * cosY) / globeRadius;
+        if (zNorm <= 0) continue;
 
-        if (zNorm > 0) {
-          const px = centerX + x0;
-          const py = centerY + y;
-          const size = 1.15 + zNorm * 1.35;
-          ctx.moveTo(px + size, py);
-          ctx.arc(px, py, size, 0, Math.PI * 2);
+        const reveal = intro >= 1 ? 1 : easeOutCubic(clamp01((intro - zNorm * 0.55) / 0.45));
+        const size = (1.15 + zNorm * 1.35) * reveal;
+        if (size < 0.15) continue;
 
-          if (zNorm > 0.45) {
-            highlightPoints.push({ x: px, y: py, size: size * 0.5 });
-          }
+        const px = centerX + x0;
+        const py = centerY + y;
+        const light = (x0 / globeRadius) * LIGHT[0] + (y / globeRadius) * LIGHT[1] + zNorm * LIGHT[2];
+        const lit = 0.22 + 0.78 * clamp01(light);
+        const level = Math.min(SHADE_LEVELS - 1, Math.floor(lit * SHADE_LEVELS));
+
+        shadePaths[level].moveTo(px + size, py);
+        shadePaths[level].arc(px, py, size, 0, Math.PI * 2);
+
+        if (light > 0.72 && reveal >= 1) {
+          highlightPath.moveTo(px + size * 0.5, py);
+          highlightPath.arc(px, py, size * 0.5, 0, Math.PI * 2);
         }
       }
+      for (let level = 0; level < SHADE_LEVELS; level++) {
+        const t = (level + 0.5) / SHADE_LEVELS;
+        // Deep teal on the night side -> bright mint on the day side
+        const r = Math.round(0 + 40 * t);
+        const g = Math.round(95 + 135 * t);
+        const b = Math.round(105 + 80 * t);
+        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.45 + 0.5 * t})`;
+        ctx.fill(shadePaths[level]);
+      }
+      ctx.fillStyle = "rgba(166, 210, 0, 0.6)";
+      ctx.fill(highlightPath);
+
+      ctx.restore();
+
+      // 5. Glass reflection and rim light
+      const specGrad = ctx.createLinearGradient(
+        centerX - globeRadius * 0.8,
+        centerY - globeRadius * 0.8,
+        centerX + globeRadius * 0.6,
+        centerY + globeRadius * 0.6
+      );
+      specGrad.addColorStop(0, `rgba(255, 255, 255, ${0.18 * introEase})`);
+      specGrad.addColorStop(0.35, "rgba(255, 255, 255, 0.02)");
+      specGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, globeRadius, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = specGrad;
       ctx.fill();
+      ctx.strokeStyle = `rgba(0, 185, 157, ${0.4 * introEase})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
 
-      if (highlightPoints.length > 0) {
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(166, 210, 0, 0.65)";
-        for (let i = 0; i < highlightPoints.length; i++) {
-          const hp = highlightPoints[i];
-          ctx.moveTo(hp.x + hp.size, hp.y);
-          ctx.arc(hp.x, hp.y, hp.size, 0, Math.PI * 2);
+      // 6. Lagos beacon: a light beam rising from HQ, with a particle travelling up it
+      if (PRIMARY_CITY && cityReveal > 0) {
+        const base = project3D(PRIMARY_CITY.lat, PRIMARY_CITY.lng);
+        if (base.z > 0.02) {
+          const fade = Math.min(1, base.z * 2.2) * cityReveal;
+          const beamLength = (0.26 + 0.05 * Math.sin(time * 2.2)) * cityReveal;
+          const tip = project3D(PRIMARY_CITY.lat, PRIMARY_CITY.lng, 1 + beamLength);
+
+          const halo = ctx.createRadialGradient(base.x, base.y, 0, base.x, base.y, 18);
+          halo.addColorStop(0, `rgba(201, 226, 101, ${0.45 * fade})`);
+          halo.addColorStop(1, "rgba(201, 226, 101, 0)");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(base.x, base.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          const beam = ctx.createLinearGradient(base.x, base.y, tip.x, tip.y);
+          beam.addColorStop(0, `rgba(201, 226, 101, ${0.95 * fade})`);
+          beam.addColorStop(1, "rgba(201, 226, 101, 0)");
+          ctx.strokeStyle = beam;
+          ctx.lineCap = "round";
+          ctx.globalAlpha = 0.3;
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.lineCap = "butt";
+
+          const p = (time * 0.9) % 1;
+          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - p) * fade})`;
+          ctx.beginPath();
+          ctx.arc(base.x + (tip.x - base.x) * p, base.y + (tip.y - base.y) * p, 1.8, 0, Math.PI * 2);
+          ctx.fill();
         }
-        ctx.fill();
       }
 
-      // 5. Draw 3D Great-Circle Flight & Coordination Arcs (Connecting All Around the Globe)
-      precomputedArcs.forEach(({ steps, numSteps, color, glowColor }, index) => {
-        const arcPoints = steps.map((s) => project3D(s.lat, s.lng, s.elevation));
+      // 7. City nodes, radar rings & labels (drawn last so labels sit above the glass)
+      if (cityReveal > 0) {
+        GLOBE_CITIES.forEach((city, cityIdx) => {
+          const pt = project3D(city.lat, city.lng);
+          if (pt.z <= 0.05) return;
 
-        // Draw the glowing 3D airway arc line
-        ctx.beginPath();
-        let isDrawing = false;
-        arcPoints.forEach((p) => {
-          if (p.visible) {
-            if (!isDrawing) {
-              ctx.moveTo(p.x, p.y);
-              isDrawing = true;
-            } else {
-              ctx.lineTo(p.x, p.y);
-            }
-          } else {
-            isDrawing = false;
-          }
-        });
-
-        // Pass 1: Delicate luminous airway corridor glow
-        ctx.strokeStyle = glowColor;
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-
-        // Pass 2: Crisp, thin continuous solid flight track
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
-
-        // Animated Traveling Energy Pulse (Flight Beacon)
-        const pulseSpeed = 0.65 + (index % 4) * 0.12;
-        const pulseT = (time * pulseSpeed + index * 0.18) % 1;
-        const pulseIdx = Math.floor(pulseT * (numSteps - 1));
-        const pulsePoint = arcPoints[pulseIdx];
-
-        if (pulsePoint && pulsePoint.visible && pulsePoint.z > 0) {
-          const pulseGlow = ctx.createRadialGradient(
-            pulsePoint.x,
-            pulsePoint.y,
-            0,
-            pulsePoint.x,
-            pulsePoint.y,
-            5.5
-          );
-          pulseGlow.addColorStop(0, "#ffffff");
-          pulseGlow.addColorStop(0.4, color);
-          pulseGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-          ctx.fillStyle = pulseGlow;
-          ctx.beginPath();
-          ctx.arc(pulsePoint.x, pulsePoint.y, 5.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(pulsePoint.x, pulsePoint.y, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      });
-
-      // 6. Draw Global City Nodes, Radar Rings & Interactive Badges
-      GLOBE_CITIES.forEach((city, cityIdx) => {
-        const pt = project3D(city.lat, city.lng);
-        if (pt.z > 0.05) {
           const isHovered = hoveredCityRef.current === city.name;
           const isSelected = modalCityRef.current === city.name;
-          const alpha = Math.min(1, pt.z * 1.4);
+          const alpha = Math.min(1, pt.z * 1.4) * cityReveal;
+          // HQ rings in lime, everyone else in teal
+          const ringRgb = isHovered || city.primary ? "201, 226, 101" : "0, 185, 157";
 
-          // Pulsing radar ring on active city nodes
-          const pulsePhase = (time * 1.6 + cityIdx * 0.22) % 1;
-          const pulseRadius = (isHovered ? 6 : 4) + pulsePhase * 14;
-          const ringAlpha = (1 - pulsePhase) * pt.z * (isHovered ? 0.95 : 0.6);
-
-          ctx.strokeStyle = isHovered
-            ? `rgba(201, 226, 101, ${ringAlpha})`
-            : `rgba(0, 185, 157, ${ringAlpha})`;
-          ctx.lineWidth = isHovered ? 1.8 : 1.2;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, pulseRadius, 0, Math.PI * 2);
-          ctx.stroke();
+          // Pulsing radar ring(s): the HQ gets two, staggered
+          const ringCount = city.primary ? 2 : 1;
+          for (let k = 0; k < ringCount; k++) {
+            const pulsePhase = (time * 1.6 + cityIdx * 0.22 + k * 0.5) % 1;
+            const pulseRadius = (isHovered || city.primary ? 6 : 4) + pulsePhase * (city.primary ? 20 : 14);
+            const ringAlpha = (1 - pulsePhase) * pt.z * (isHovered ? 0.95 : 0.6) * cityReveal;
+            ctx.strokeStyle = `rgba(${ringRgb}, ${ringAlpha})`;
+            ctx.lineWidth = isHovered ? 1.8 : 1.2;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pulseRadius, 0, Math.PI * 2);
+            ctx.stroke();
+          }
 
           // Static outer node ring
-          ctx.strokeStyle = isHovered ? "#c9e265" : `rgba(0, 185, 157, ${alpha * 0.9})`;
+          ctx.strokeStyle = isHovered ? "#c9e265" : `rgba(${ringRgb}, ${alpha * 0.9})`;
           ctx.lineWidth = isHovered ? 2 : 1.4;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, isHovered ? 5.5 : 3.8, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, isHovered ? 5.5 : city.primary ? 4.8 : 3.8, 0, Math.PI * 2);
           ctx.stroke();
 
           // Core bright node center
@@ -683,13 +520,14 @@ export default function GlobalReach() {
           ctx.arc(pt.x, pt.y, isHovered ? 3.2 : 2.2, 0, Math.PI * 2);
           ctx.fill();
 
-          // City Label Badge
+          // City label badge
           if (pt.z > 0.22 || isHovered) {
+            ctx.globalAlpha = cityReveal;
             ctx.font = `700 ${isHovered ? 12 : 11}px Raleway, sans-serif`;
             const text = city.name;
             const textWidth = ctx.measureText(text).width;
-            const pillX = pt.x + 8;
-            const pillY = pt.y - 8;
+            const pillX = city.labelSide === "left" ? pt.x - 12 - textWidth : pt.x + 8;
+            const pillY = pt.y - 8 + (city.labelDy ?? 0);
 
             ctx.fillStyle = isHovered ? "rgba(2, 56, 90, 0.95)" : "rgba(1, 38, 68, 0.88)";
             ctx.strokeStyle = isHovered ? "#c9e265" : "rgba(0, 185, 157, 0.5)";
@@ -702,40 +540,15 @@ export default function GlobalReach() {
 
             ctx.fillStyle = isHovered ? "#c9e265" : "#ffffff";
             ctx.fillText(text, pillX, pillY + 1);
+            ctx.globalAlpha = 1;
           }
-        }
-      });
-
-      ctx.restore();
-
-      // 8. Lens reflection highlights for world-class glass finish
-      const specGrad = ctx.createLinearGradient(
-        centerX - globeRadius * 0.8,
-        centerY - globeRadius * 0.8,
-        centerX + globeRadius * 0.6,
-        centerY + globeRadius * 0.6
-      );
-      specGrad.addColorStop(0, "rgba(255, 255, 255, 0.18)");
-      specGrad.addColorStop(0.35, "rgba(255, 255, 255, 0.02)");
-      specGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, globeRadius, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = specGrad;
-      ctx.fill();
-
-      // Inner limb rim lighting
-      ctx.strokeStyle = "rgba(0, 185, 157, 0.4)";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      ctx.restore();
+        });
+      }
 
       animationFrameId = requestAnimationFrame(render);
     };
 
-    // Pause 100% of render loop when canvas is scrolled off-screen
+    // Pause the render loop entirely while the canvas is off-screen
     const observer = new IntersectionObserver(
       ([entry]) => {
         const wasVisible = isVisible;
@@ -748,19 +561,33 @@ export default function GlobalReach() {
       },
       { rootMargin: "150px" }
     );
-
     observer.observe(canvas);
+
+    // Start the intro once a good part of the globe is actually on screen
+    const introObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && introStart === null) {
+          introStart = time;
+          introObserver.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    introObserver.observe(canvas);
 
     return () => {
       observer.disconnect();
+      introObserver.disconnect();
       window.removeEventListener("resize", resize);
       if (animationFrameId) cancelAnimationFrame(animationFrameId);
     };
-  }, [continentPoints, precomputedArcs]);
+  }, [continentPoints]);
 
   // Pointer drag event handlers for full 3D orbital control
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     isDraggingRef.current = true;
+    targetRotXRef.current = null;
+    targetRotYRef.current = null;
     lastPointerRef.current = { x: e.clientX, y: e.clientY };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
@@ -774,7 +601,9 @@ export default function GlobalReach() {
       const mouseY = e.clientY - rect.top;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
-      const globeRadius = Math.min(rect.width, rect.height) * 0.42;
+      const globeRadius = globeRadiusRef.current;
+      const cosY = Math.cos(rotYRef.current);
+      const sinY = Math.sin(rotYRef.current);
 
       let found: string | null = null;
       for (const city of GLOBE_CITIES) {
@@ -783,21 +612,12 @@ export default function GlobalReach() {
         const x0 = globeRadius * Math.cos(phi) * Math.sin(theta);
         const y0 = -globeRadius * Math.sin(phi);
         const z0 = globeRadius * Math.cos(phi) * Math.cos(theta);
-
-        const cosY = Math.cos(rotYRef.current);
-        const sinY = Math.sin(rotYRef.current);
-        const x = x0;
         const y = y0 * cosY - z0 * sinY;
         const z = y0 * sinY + z0 * cosY;
 
-        if (z > 0) {
-          const screenX = centerX + x;
-          const screenY = centerY + y;
-          const dist = Math.hypot(mouseX - screenX, mouseY - screenY);
-          if (dist < 18) {
-            found = city.name;
-            break;
-          }
+        if (z > 0 && Math.hypot(mouseX - (centerX + x0), mouseY - (centerY + y)) < 18) {
+          found = city.name;
+          break;
         }
       }
       if (found !== hoveredCityRef.current) {
@@ -813,7 +633,6 @@ export default function GlobalReach() {
 
     rotXRef.current += deltaX * 0.007;
     rotYRef.current = Math.max(-0.85, Math.min(0.85, rotYRef.current + deltaY * 0.007));
-    velocityRef.current = { x: deltaX * 0.0008, y: deltaY * 0.0008 };
   };
 
   const handlePointerUp = () => {
