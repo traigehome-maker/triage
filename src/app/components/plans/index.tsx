@@ -54,7 +54,23 @@ const plans = [
   },
 ];
 
-export default function AccessPlansSection() {
+type AccessPlansSectionProps = {
+  /** Optional header overrides; the home page and /get-access-plans use the defaults. */
+  id?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  /** Giant bold title that the cards overlap (Access Plans page). */
+  bigTitle?: string;
+};
+
+export default function AccessPlansSection({
+  id,
+  eyebrow = "Premium Healthcare Access",
+  title = "Healthcare plans designed around care, comfort, and peace of mind.",
+  description = "Choose a care experience tailored to your needs, from proactive wellness support to premium recovery and concierge healthcare access.",
+  bigTitle,
+}: AccessPlansSectionProps = {}) {
   const whatsappNumber = "2349134664547";
 
   const handleWhatsapp = (plan: string) => {
@@ -67,7 +83,7 @@ export default function AccessPlansSection() {
   };
 
   return (
-    <section className="relative overflow-hidden bg-[#F9FFFE] py-20 sm:py-24 lg:py-32">
+    <section id={id} className="relative scroll-mt-20 overflow-hidden bg-[#F9FFFE] py-20 sm:py-24 lg:py-32">
       {/* BACKGROUND */}
       <div className="absolute inset-0 overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#F9FFFE] via-[#F5FAF9] to-[#EDF7F6]" />
@@ -86,27 +102,48 @@ export default function AccessPlansSection() {
             transition={{ duration: 0.7 }}
             viewport={{ once: true }}
           >
-            <div className="mb-5 inline-flex items-center rounded-full border border-[#02385A]/10 bg-white/80 px-4 py-2 backdrop-blur-md">
-              <span className="text-xs sm:text-sm font-nunito font-medium text-[#02385A]">
-                Premium Healthcare Access
-              </span>
-            </div>
+            {bigTitle ? (
+              // Giant title; the cards below overlap and blur its lower half
+              <div className="text-center">
+                <p className="font-nunito text-xs font-semibold uppercase tracking-[0.25em] text-[#AA7130] sm:text-sm">
+                  {eyebrow}
+                </p>
+                {/* Designed title: first word gradient-filled, the rest outlined */}
+                <h2 className="mt-3 whitespace-nowrap font-raleway text-[13vw] font-extrabold leading-[0.9] tracking-tighter text-transparent xl:text-[10rem]">
+                  <span className="bg-gradient-to-br from-[#02385A] via-[#02385A] to-[#00B59D] bg-clip-text text-transparent">
+                    {bigTitle.split(" ")[0]}
+                  </span>{" "}
+                  <span className="text-transparent [-webkit-text-stroke:2px_#AA7130] sm:[-webkit-text-stroke:3px_#AA7130]">
+                    {bigTitle.split(" ").slice(1).join(" ")}
+                  </span>
+                </h2>
+              </div>
+            ) : (
+              <>
+                <div className="mb-5 inline-flex items-center rounded-full border border-[#02385A]/10 bg-white/80 px-4 py-2 backdrop-blur-md">
+                  <span className="text-xs sm:text-sm font-nunito font-medium text-[#02385A]">
+                    {eyebrow}
+                  </span>
+                </div>
 
-            <h2 className="max-w-5xl text-[2rem] font-raleway font-semibold leading-[1.05] tracking-tight text-[#02385A] sm:text-5xl lg:text-6xl">
-              Healthcare plans designed around care, comfort, and peace of
-              mind.
-            </h2>
+                <h2 className="max-w-5xl text-[2rem] font-raleway font-semibold leading-[1.05] tracking-tight text-[#02385A] sm:text-5xl lg:text-6xl">
+                  {title}
+                </h2>
 
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#49606B] sm:text-base lg:text-lg font-nunito">
-              Choose a care experience tailored to your needs, from proactive
-              wellness support to premium recovery and concierge healthcare
-              access.
-            </p>
+                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[#49606B] sm:text-base lg:text-lg font-nunito">
+                  {description}
+                </p>
+              </>
+            )}
           </motion.div>
         </div>
 
         {/* RESPONSIVE GRID */}
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:gap-8">
+        <div
+          className={`relative z-10 mx-auto grid max-w-7xl grid-cols-1 gap-6 px-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:gap-8 ${
+            bigTitle ? "-mt-[19vw] sm:-mt-[14vw] lg:-mt-[13vw] xl:-mt-[9rem]" : ""
+          }`}
+        >
           {plans.map((plan, i) => (
             <motion.div
               key={i}

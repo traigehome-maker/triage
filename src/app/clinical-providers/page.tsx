@@ -97,7 +97,7 @@ export default function ClinicalProvidersPage() {
           className="relative mx-auto flex min-h-[480px] w-full max-w-7xl items-end overflow-hidden rounded-2xl sm:min-h-[540px] sm:rounded-3xl lg:min-h-[600px]"
         >
           <motion.img
-            src="/images/hero/bg1.webp"
+            src="/images/hero/bg4.webp"
             alt="TriageHome Clinical Team"
             initial={shouldReduceMotion ? undefined : { scale: 1.05 }}
             animate={shouldReduceMotion ? undefined : { scale: 1 }}

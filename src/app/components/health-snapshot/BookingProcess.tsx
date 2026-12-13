@@ -28,7 +28,7 @@ const STEPS = [
   {
     step: "02",
     title: "In-Home Clinical Screening",
-    desc: "A licensed Registered Nurse arrives at your home with sterile diagnostic equipment to conduct all 13 essential checks comfortably in 30–45 minutes.",
+    desc: "A licensed Registered Nurse arrives at your home with sterile diagnostic equipment to conduct all 14 essential checks comfortably in 30–45 minutes.",
     icon: <Stethoscope className="w-6 h-6 text-triage-orange" />,
   },
   {

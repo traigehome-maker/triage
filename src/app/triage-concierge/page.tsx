@@ -38,7 +38,7 @@ export default function ConciergePage() {
   const [discretionMode, setDiscretionMode] = useState(false);
 
   return (
-    <main className="relative overflow-x-hidden font-nunito bg-white text-[#0f172a]">
+    <main className="relative overflow-x-clip font-nunito bg-white text-[#0f172a]">
       <DiscretionBanner show={discretionMode} />
 
       <Hero discretionMode={discretionMode} onToggleDiscretion={() => setDiscretionMode((v) => !v)} />

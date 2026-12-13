@@ -7,14 +7,14 @@ import { ChevronDown } from "lucide-react";
 const FAQS = [
   {
     q: "How does the home visit work?",
-    a: "A licensed TriageHome Registered Nurse arrives at your home or office with clinical testing kits. In a comfortable, private setting, they complete all 13 checks in about 30–45 minutes and review the immediate results with you.",
+    a: "A licensed TriageHome Registered Nurse arrives at your home or office with clinical testing kits. In a comfortable, private setting, they complete all 14 checks in about 30–45 minutes and review the immediate results with you.",
   },
   {
     q: "Can I book a session for my family or loved ones?",
     a: "Yes. You can book an individual session or a shared family appointment for up to 4 adults. Each participant receives their own full 13-point examination and separate confidential digital record. Children under 5 are included free.",
   },
   {
-    q: "When do I receive my Health Snapshot?",
+    q: "Whe n do I receive my Health Snapshot?",
     a: "You receive your physical printed slip immediately at the end of the visit. Your finalized, encrypted Digital Health Snapshot PDF is delivered securely within 24 hours.",
   },
   {

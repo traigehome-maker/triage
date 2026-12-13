@@ -38,11 +38,12 @@ html {
 
 @layer components {
 body {
-    @apply text-base overflow-x-hidden font-normal font-body;
+    /* overflow-x: clip (not hidden) so position: sticky keeps working */
+    @apply text-base overflow-x-clip font-normal font-body;
     -webkit-text-size-adjust: 100%;
 }
     html{
-        @apply overflow-x-hidden;
+        @apply overflow-x-clip;
     }
 
     .blog-details p {
