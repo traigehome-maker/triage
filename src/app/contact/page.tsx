@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { preconnect } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   AlertCircle,
@@ -388,6 +389,11 @@ Message: ${field("message")}`;
 
 function ContactDetails() {
   const reduce = useReducedMotion();
+  const [mapLoaded, setMapLoaded] = useState(false);
+  // Open connections to Google Maps early so the embed starts downloading sooner
+  preconnect("https://www.google.com");
+  preconnect("https://maps.googleapis.com");
+  preconnect("https://maps.gstatic.com", { crossOrigin: "anonymous" });
   return (
     <div className="flex h-full flex-col">
       <Reveal>
@@ -448,18 +454,27 @@ function ContactDetails() {
       </div>
 
       <motion.div
-        initial={reduce ? false : { clipPath: "inset(0 0 100% 0 round 24px)" }}
-        whileInView={{ clipPath: "inset(0 0 0% 0 round 24px)" }}
-        viewport={{ once: true, amount: 0.3 }}
-        transition={{ duration: 1.1, ease: EASE }}
+        // Plain fade/rise: the earlier clip-path wipe could stay stuck fully clipped, leaving a blank gap
+        initial={reduce ? false : { opacity: 0, y: 40 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.1 }}
+        transition={{ duration: 0.5, ease: EASE }}
         className="mt-6 flex-1"
       >
-        <div className="relative h-full min-h-[280px] overflow-hidden rounded-[24px] border border-slate-200 shadow-[0_20px_50px_-30px_rgba(2,56,90,0.4)]">
+        <div className="relative h-full min-h-[280px] overflow-hidden rounded-[24px] border border-slate-200 bg-[#e8eef1] shadow-[0_20px_50px_-30px_rgba(2,56,90,0.4)]">
+          {/* Placeholder shown until the map finishes loading */}
+          {!mapLoaded && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="absolute inset-0 animate-pulse bg-[linear-gradient(0deg,rgba(2,56,90,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(2,56,90,0.06)_1px,transparent_1px)] bg-[size:32px_32px]" />
+              <MapPin className="relative h-8 w-8 animate-bounce text-triage-teal" />
+            </div>
+          )}
           <iframe
             title="Map showing the TriageHome office in Victoria Island, Lagos"
             src={`https://www.google.com/maps?q=${MAP_QUERY}&output=embed`}
-            className="absolute inset-0 h-full w-full border-0"
-            loading="lazy"
+            onLoad={() => setMapLoaded(true)}
+            className={`absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${mapLoaded ? "opacity-100" : "opacity-0"}`}
+            loading="eager"
             referrerPolicy="no-referrer-when-downgrade"
           />
           <motion.a
@@ -469,7 +484,7 @@ function ContactDetails() {
             initial={reduce ? false : { opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: EASE, delay: 0.8 }}
+            transition={{ duration: 0.5, ease: EASE, delay: 0.2 }}
             className="group absolute bottom-4 left-4 right-4 flex items-center gap-3 rounded-2xl bg-triage-navy/95 p-3.5 pr-4 text-white shadow-xl backdrop-blur-sm transition-colors hover:bg-triage-navy sm:right-auto"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-triage-teal">
